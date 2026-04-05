@@ -56,12 +56,6 @@
       </div>
       <div class="preferences_panel_item">
         <label class="form-switch">
-          <input type="checkbox" v-on:change="updatePreferences" v-model="prefs.instant_play" data-test="instant_play">
-          <i class="form-icon"></i> <span v-i18n>Instant card play</span>
-        </label>
-      </div>
-      <div class="preferences_panel_item">
-        <label class="form-switch">
           <input type="checkbox" v-on:change="updatePreferences" v-model="prefs.learner_mode" data-test="learner_mode">
           <i class="form-icon"></i>
           <span v-i18n>Learner Mode (req. refresh)</span>
@@ -101,6 +95,23 @@
           <i class="form-icon"></i>
           <span v-i18n>Debug View</span>
           <span class="tooltip tooltip-left" :data-tooltip="$t('Add information useful for development and debugging.')">&#9432;</span>
+        </label>
+      </div>
+
+      <div class="preferences_panel_item">
+        <label class="form-switch">
+          <input type="checkbox" v-on:change="updatePreferences" v-model="prefs.accordion_actions" data-test="accordion_actions">
+          <i class="form-icon"></i>
+          <span v-i18n>Action menu v2</span>
+          <span class="tooltip tooltip-left" :data-tooltip="$t('Use the new accordion-style action menu.')">&#9432;</span>
+        </label>
+      </div>
+      <div class="preferences_panel_item">
+        <label class="form-switch">
+          <input type="checkbox" v-on:change="updatePreferences" v-model="prefs.fast_ui" data-test="fast_ui">
+          <i class="form-icon"></i>
+          <span v-i18n>Quick play cards</span>
+          <span class="tooltip tooltip-left" :data-tooltip="$t('Show Quick pay and Choose how to play buttons directly on cards.')">&#9432;</span>
         </label>
       </div>
 

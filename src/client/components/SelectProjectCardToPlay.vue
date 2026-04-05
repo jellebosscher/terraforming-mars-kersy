@@ -3,60 +3,83 @@
 
   <div v-if="showtitle === true">{{ $t(playerinput.title) }}</div>
 
-  <!-- Instant play mode: click card to play (or expand payment panel if alternatives exist) -->
-  <template v-if="instantPlay">
+  <!-- Fast UI mode: card overlay buttons -->
+  <template v-if="fastUI">
     <div style="display:flex; flex-wrap:wrap; align-items:flex-start;">
-    <div v-for="availableCard in cards" class="payments_cards" :key="availableCard.name" style="cursor:pointer; display:inline-block; vertical-align:top;">
-      <Card class="cardbox" :card="availableCard" @click="selectCard(availableCard)" />
+      <label v-for="availableCard in cards" class="payments_cards" :key="availableCard.name"
+             style="position:relative; cursor:pointer;">
+        <input class="hidden" type="radio" v-model="cardName"
+               v-on:change="cardChanged(); paymentPanelVisible = false;" :value="availableCard.name" />
+        <Card class="cardbox" :card="availableCard" />
 
-      <template v-if="cardName === availableCard.name && hasAlternativePayment">
-        <template v-if="card.additionalProjectCosts">
-          <div v-if="card.additionalProjectCosts.aeronGenomicsResources" class="card-warning"
-            v-i18n="[$t(card.name), card.additionalProjectCosts.aeronGenomicsResources, 'animals', $t(CardName.AERON_GENOMICS)]"
-          >
-            Playing ${0} consumes ${1} ${2} from ${3}
+        <!-- Action overlay, only when this card is selected and payment panel is not open -->
+        <div v-if="cardName === availableCard.name && !paymentPanelVisible"
+             class="fast-ui-overlay">
+          <div class="fast-ui-btn fast-ui-btn--how" @click.stop="showPaymentPanel()">
+            Choose how to play
           </div>
-          <div v-if="card.additionalProjectCosts.thinkTankResources" class="card-warning"
-            v-i18n="[$t(card.name), card.additionalProjectCosts.thinkTankResources, 'data', $t(CardName.THINK_TANK)]">
-            Playing ${0} consumes ${1} ${2} from ${3}
+          <div v-if="showQuickPay" class="fast-ui-btn fast-ui-btn--quick" @click.stop="quickPay()">
+            Quick pay
+            <span class="fast-ui-btn__resource">
+              <img :src="getQuickPayIcon()" class="fast-ui-resource-icon" />
+              {{ getQuickPayAmount() }}
+            </span>
           </div>
-          <div v-if="card.additionalProjectCosts.redsCost" class="card-warning" v-i18n="[$t(card.name), card.additionalProjectCosts.redsCost, $t('Reds')]">
-            Playing ${0} will cost ${1} M€ more because ${2} are in power
+          <div v-if="!hasAlternativePayment" class="fast-ui-btn fast-ui-btn--quick"
+               @click.stop="saveData()">
+            Play card
+          </div>
+        </div>
+      </label>
+    </div>
+
+    <!-- Payment panel, shown after clicking "Choose how to play" -->
+    <template v-if="paymentPanelVisible">
+      <template v-if="card.additionalProjectCosts">
+        <div v-if="card.additionalProjectCosts.aeronGenomicsResources" class="card-warning"
+          v-i18n="[$t(card.name), card.additionalProjectCosts.aeronGenomicsResources, 'animals', $t(CardName.AERON_GENOMICS)]"
+        >
+          Playing ${0} consumes ${1} ${2} from ${3}
+        </div>
+        <div v-if="card.additionalProjectCosts.thinkTankResources" class="card-warning"
+          v-i18n="[$t(card.name), card.additionalProjectCosts.thinkTankResources, 'data', $t(CardName.THINK_TANK)]">
+          Playing ${0} consumes ${1} ${2} from ${3}
+        </div>
+        <div v-if="card.additionalProjectCosts.redsCost" class="card-warning" v-i18n="[$t(card.name), card.additionalProjectCosts.redsCost, $t('Reds')]">
+          Playing ${0} will cost ${1} M€ more because ${2} are in power
+        </div>
+      </template>
+      <warnings-component :warnings="card.warnings"></warnings-component>
+
+      <section v-trim-whitespace>
+        <h3 class="payments_title" v-i18n>How to pay?</h3>
+
+        <template v-for="unit of SPENDABLE_RESOURCES" :key="unit">
+          <div>
+            <payment-unit-component
+              v-model.number="payment[unit]"
+              v-if="canUse(unit) === true"
+              :unit="unit"
+              :description="descriptions[unit]"
+              @plus="addValue(unit)"
+              @minus="reduceValue(unit)"
+              @max="setMaxValue(unit)">
+            </payment-unit-component>
+            <div v-if="showReserveWarning(unit)" class="card-warning" v-i18n="$t(unit)">
+            (Some ${0} are unavailable here in reserve for the project card.)
+            </div>
           </div>
         </template>
-        <warnings-component :warnings="card.warnings"></warnings-component>
 
-        <section v-trim-whitespace>
-          <h3 class="payments_title" v-i18n>How to pay?</h3>
+        <div v-if="hasWarning()" class="tm-warning">
+          <label class="label label-error">{{ $t(warning) }}</label>
+        </div>
 
-          <template v-for="unit of SPENDABLE_RESOURCES" :key="unit">
-            <div>
-              <payment-unit-component
-                v-model.number="payment[unit]"
-                v-if="canUse(unit) === true"
-                :unit="unit"
-                :description="descriptions[unit]"
-                @plus="addValue(unit)"
-                @minus="reduceValue(unit)"
-                @max="setMaxValue(unit)">
-              </payment-unit-component>
-              <div v-if="showReserveWarning(unit)" class="card-warning" v-i18n="$t(unit)">
-              (Some ${0} are unavailable here in reserve for the project card.)
-              </div>
-            </div>
-          </template>
-
-          <div v-if="hasWarning()" class="tm-warning">
-            <label class="label label-error">{{ $t(warning) }}</label>
-          </div>
-
-          <div v-if="showsave === true" class="payments_save">
-            <AppButton size="big" @click="saveData" :title="$t(playerinput.buttonLabel)" data-test="save"/>
-          </div>
-        </section>
-      </template>
-    </div>
-    </div>
+        <div v-if="showsave === true" class="payments_save">
+          <AppButton size="big" @click="saveData" :title="$t(playerinput.buttonLabel)" data-test="save"/>
+        </div>
+      </section>
+    </template>
   </template>
 
   <!-- Classic mode: radio button selection + global payment panel -->
@@ -162,8 +185,17 @@ export default defineComponent({
     thisPlayer(): PublicPlayerModel {
       return this.playerView.thisPlayer;
     },
-    instantPlay(): boolean {
-      return getPreferences().instant_play;
+    fastUI(): boolean {
+      return getPreferences().fast_ui;
+    },
+    availableAlternativeResourceTypeCount(): number {
+      return (SPENDABLE_RESOURCES as ReadonlyArray<keyof Payment>)
+        .filter((unit) => unit !== 'megaCredits')
+        .filter((unit) => this.canUse(unit))
+        .length;
+    },
+    showQuickPay(): boolean {
+      return this.availableAlternativeResourceTypeCount === 1;
     },
     hasAlternativePayment(): boolean {
       return (SPENDABLE_RESOURCES as ReadonlyArray<keyof Payment>)
@@ -211,6 +243,7 @@ export default defineComponent({
       payment: {...Payment.EMPTY},
       warning: undefined,
       available: Units.of({}),
+      paymentPanelVisible: false,
     };
   },
   components: {
@@ -402,20 +435,82 @@ export default defineComponent({
     canUseLunaTradeFederationTitanium(): boolean {
       return this.playerinput.paymentOptions.lunaTradeFederationTitanium === true;
     },
-    selectCard(card: CardModel) {
-      this.cardName = card.name;
-      this.cardChanged();
-      if (!this.hasAlternativePayment) {
-        this.saveData();
-      }
-    },
     cardChanged() {
       this.card = this.getCard();
       this.cost = this.card.calculatedCost || 0;
       this.tags = this.getCardTags();
       this.reserveUnits = this.card.reserveUnits ?? Units.EMPTY;
+      this.paymentPanelVisible = false;
 
       this.setDefaultValues();
+    },
+    getQuickPayUnit(): SpendableResource | undefined {
+      return (SPENDABLE_RESOURCES as ReadonlyArray<SpendableResource>)
+        .filter((unit) => unit !== 'megaCredits')
+        .find((unit) => this.canUse(unit));
+    },
+    // Calculates how many alt-resource units to use for Quick pay.
+    // Algorithm: maximize alt resource usage, then cover the remainder with MC.
+    // Avoids overpaying when an exact split is possible.
+    calculateQuickPayAltUnits(): number {
+      const altUnit = this.getQuickPayUnit();
+      if (!altUnit) return 0;
+
+      const altRate = this.getResourceRate(altUnit);
+      const altAvailable = this.getAvailableUnits(altUnit);
+      const mcAvailable = this.thisPlayer.megaCredits;
+      const cost = this.cost;
+
+      // Max alt units that allow exact (non-overpaying) payment
+      let altUnits = Math.min(altAvailable, Math.floor(cost / altRate));
+      const mcNeeded = cost - altUnits * altRate;
+
+      // If the player doesn't have enough MC to cover the remainder, use more alt units
+      if (mcNeeded > mcAvailable) {
+        altUnits = Math.min(altAvailable, Math.ceil((cost - mcAvailable) / altRate));
+      }
+
+      return altUnits;
+    },
+    setQuickPayValues() {
+      for (const target of SPENDABLE_RESOURCES) {
+        this.payment[target] = 0;
+      }
+      const altUnit = this.getQuickPayUnit();
+      if (!altUnit) {
+        // MC-only card — pay exactly with MC
+        this.payment.megaCredits = Math.min(this.thisPlayer.megaCredits, this.cost);
+        return;
+      }
+      const altUnits = this.calculateQuickPayAltUnits();
+      const altRate = this.getResourceRate(altUnit);
+      this.payment[altUnit] = altUnits;
+      this.payment.megaCredits = Math.max(0, Math.min(this.thisPlayer.megaCredits, this.cost - altUnits * altRate));
+    },
+    quickPay() {
+      this.setQuickPayValues();
+      this.saveData();
+    },
+    showPaymentPanel() {
+      this.paymentPanelVisible = true;
+    },
+    getQuickPayAmount(): number {
+      return this.calculateQuickPayAltUnits();
+    },
+    getQuickPayIcon(): string {
+      const unit = this.getQuickPayUnit();
+      const icons: Partial<Record<string, string>> = {
+        steel: 'assets/resources/steel.png',
+        titanium: 'assets/resources/titanium.png',
+        plants: 'assets/resources/plant.png',
+        heat: 'assets/resources/heat.png',
+        microbes: 'assets/resources/microbe.png',
+        floaters: 'assets/resources/floater.png',
+        seeds: 'assets/resources/seed.png',
+        graphene: 'assets/resources/graphene.png',
+        lunaArchivesScience: 'assets/resources/data.png',
+      };
+      return unit ? (icons[unit] ?? '') : '';
     },
     getTitaniumResourceRate(): number {
       const titaniumValue = this.asModel().playerView.thisPlayer.titaniumValue;
