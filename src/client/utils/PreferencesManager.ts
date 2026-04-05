@@ -20,7 +20,8 @@ export type Preferences = {
   symbol_overlay: boolean,
   animated_title: boolean,
   experimental_ui: boolean,
-  instant_play: boolean,
+  accordion_actions: boolean,
+  fast_ui: boolean,
   lang: string,
 }
 
@@ -51,7 +52,8 @@ const defaults: Preferences = {
   animated_title: true,
 
   experimental_ui: false,
-  instant_play: false,
+  accordion_actions: false,
+  fast_ui: false,
   debug_view: false,
 };
 

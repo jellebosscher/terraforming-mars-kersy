@@ -27,6 +27,9 @@ export type SelectProjectCardToPlayDataModel = SelectPaymentDataModel & {
   reserveUnits: Units;
   tags: ReadonlyArray<Tag>;
   available: Omit<Units, 'megacredits' | 'energy'>;
+
+  // Fast UI state
+  paymentPanelVisible: boolean;
 }
 
 type PaymentWidgetModel = SelectPaymentDataModel & Partial<SelectProjectCardToPlayDataModel> & {

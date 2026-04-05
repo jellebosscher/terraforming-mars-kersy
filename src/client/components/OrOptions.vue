@@ -1,5 +1,6 @@
 <template>
-  <div class='wf-options'>
+  <!-- Classic mode -->
+  <div v-if="!accordionActions" class='wf-options'>
     <label v-if="showtitle"><div>{{ $t(playerinput.title) }}</div></label>
     <label v-if="playerinput.warning !== undefined" class="card-warning"><div>({{ $t(playerinput.warning) }})</div></label>
     <div v-for="(option, idx) in displayedOptions" :key="idx">
@@ -21,6 +22,61 @@
     <div v-if="showsave && selectedOption">
       <div style="margin: 5px 30px 10px" class="wf-action">
         <AppButton :title="$t(selectedOption.buttonLabel)" type="submit" size="normal" @click="saveData" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Accordion mode -->
+  <div v-else class="action-panel">
+    <div class="action-panel__header">
+      <div>
+        <div class="action-panel__title" v-if="showtitle">{{ $t(playerinput.title) }}</div>
+        <div class="action-panel__subtitle" v-if="playerinput.warning !== undefined">
+          ({{ $t(playerinput.warning) }})
+        </div>
+        <div class="action-panel__subtitle" v-else>{{ $t('Take your action') }}</div>
+      </div>
+    </div>
+
+    <div class="action-panel__body">
+      <!-- Left column: action rows -->
+      <div class="action-panel__rows">
+        <div
+          v-for="(option, idx) in displayedOptions"
+          :key="idx"
+          class="action-row"
+          :class="{
+            'action-row--active': selectedIdx === idx,
+            'action-row--dragging': draggingIdx === idx,
+            'action-row--drag-over': dragOverIdx === idx && draggingIdx !== idx,
+          }"
+          ref="optionLabels"
+          draggable="true"
+          @click="selectOption(option)"
+          @dragstart="onDragStart(idx, $event)"
+          @dragover.prevent="onDragOver(idx)"
+          @drop.prevent="onDrop(idx)"
+          @dragend="onDragEnd"
+        >
+          <span class="action-row__dots">⠿</span>
+          <span class="action-row__icon">{{ getIcon(option) }}</span>
+          <span class="action-row__label">{{ $t(option.title) }}</span>
+          <span class="action-row__chevron" :class="{'action-row__chevron--open': selectedIdx === idx}">›</span>
+        </div>
+      </div>
+
+      <!-- Right panel: content for the selected option -->
+      <div v-if="selectedIdx !== -1" class="action-panel__content">
+        <player-input-factory ref="inputfactory"
+          :players="players"
+          :playerView="playerView"
+          :playerinput="displayedOptions[selectedIdx]"
+          :onsave="playerFactorySaved(selectedIdx)"
+          :showsave="false"
+          :showtitle="false" />
+        <div v-if="showsave && selectedOption" class="action-row__save">
+          <AppButton :title="$t(selectedOption.buttonLabel)" type="submit" size="normal" @click="saveData" />
+        </div>
       </div>
     </div>
   </div>
@@ -91,6 +147,8 @@ export default defineComponent({
       radioElementName: 'selectOption' + unique++,
       selectedOption: displayedOptions[selectedIdx],
       selectedIdx,
+      draggingIdx: null as number | null,
+      dragOverIdx: null as number | null,
     };
   },
   watch: {
@@ -111,7 +169,62 @@ export default defineComponent({
       });
     },
   },
+  computed: {
+    accordionActions(): boolean {
+      return getPreferences().accordion_actions;
+    },
+  },
   methods: {
+    selectOption(option: PlayerInputModel) {
+      this.selectedOption = option;
+    },
+    onDragStart(idx: number, event: DragEvent) {
+      this.draggingIdx = idx;
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+      }
+    },
+    onDragOver(idx: number) {
+      this.dragOverIdx = idx;
+    },
+    onDrop(targetIdx: number) {
+      const from = this.draggingIdx;
+      if (from === null || from === targetIdx) return;
+
+      const options = [...this.displayedOptions];
+      const indices = [...this.originalIndices];
+
+      const [movedOption] = options.splice(from, 1);
+      const [movedIndex] = indices.splice(from, 1);
+
+      // After removing the dragged item, insert before the target
+      const insertAt = targetIdx > from ? targetIdx - 1 : targetIdx;
+      options.splice(insertAt, 0, movedOption);
+      indices.splice(insertAt, 0, movedIndex);
+
+      this.displayedOptions = options;
+      this.originalIndices = indices;
+
+      // Keep selected item tracked correctly by object reference
+      this.selectedIdx = this.displayedOptions.indexOf(this.selectedOption);
+    },
+    onDragEnd() {
+      this.draggingIdx = null;
+      this.dragOverIdx = null;
+    },
+    getIcon(option: PlayerInputModel): string {
+      const title = typeof option.title === 'string' ? option.title.toLowerCase() : '';
+      if (title.includes('pass')) return '⎋';
+      if (title.includes('award')) return '⊕';
+      if (title.includes('standard')) return '⚙';
+      if (title.includes('trade')) return '⊙';
+      if (title.includes('play project') || title.includes('play a project')) return '⤴';
+      if (title.includes('delegate')) return '◎';
+      if (title.includes('action from')) return '≡';
+      if (title.includes('sell')) return '≡';
+      if (title.includes('energy') || title.includes('heat')) return '⚡';
+      return '·';
+    },
     getSelectedOptionTop(): number | undefined {
       const element = this.getSelectedOptionLabelElement();
       return element?.getBoundingClientRect().top;
@@ -147,4 +260,3 @@ export default defineComponent({
 });
 
 </script>
-
