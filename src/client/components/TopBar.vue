@@ -1,6 +1,7 @@
 <template>
     <div :class="formatCssClass()" :key="componentKey">
       <PlayerInfo v-show="isExpanded()" :player="playerView.thisPlayer" :playerView="playerView" :actionLabel="''" :playerIndex="0" :hideZeroTags="true" :isTopBar="true"/>
+      <action-queue-bar v-show="isExpanded()" :playerView="playerView" />
       <div class="top-bar-collapser" v-on:click="toggleBar()">
         <img src="assets/arrows_left.png">
       </div>
@@ -12,6 +13,7 @@
 import {defineComponent} from '@/client/vue3-compat';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import PlayerInfo from '@/client/components/overview/PlayerInfo.vue';
+import ActionQueueBar from '@/client/components/ActionQueueBar.vue';
 import {getPreferences, PreferencesManager} from '@/client/utils/PreferencesManager';
 
 export default defineComponent({
@@ -24,6 +26,7 @@ export default defineComponent({
   },
   components: {
     PlayerInfo,
+    'action-queue-bar': ActionQueueBar,
   },
   data() {
     return {

@@ -75,6 +75,7 @@ export type PublicPlayerModel = {
   titanium: number;
   titaniumProduction: number;
   titaniumValue: number;
+  tradeDiscount: number;
   tradesThisGeneration: number;
   underworldData: UnderworldPlayerData,
   victoryPointsBreakdown: VictoryPointsBreakdown;

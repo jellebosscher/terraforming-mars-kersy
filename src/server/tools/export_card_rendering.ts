@@ -98,6 +98,9 @@ class CardProcessor {
       cardCost: cardCost,
       compatibility: [],
       hasAction: isIActionCard(card),
+      // Simple = action card that uses a Behavior-based action with no OrBehavior (single deterministic outcome).
+      // Cards that override action() directly are excluded — they may have dynamic branching.
+      hasSimpleAction: isIActionCard(card) && (card as any).properties?.action !== undefined && (card as any).properties?.action?.or === undefined,
     };
 
     if (Array.isArray(compatibility)) {

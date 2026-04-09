@@ -26,4 +26,5 @@ export type ClientCard = Readonly<{
   cardCost?: number; // Corporation
   compatibility: Array<Expansion>;
   hasAction: boolean; // For Prelude 2 preludes with actions. Can be used for more, of course.
+  hasSimpleAction: boolean; // True when the action has exactly one option (no OrBehavior), safe to queue.
 }>

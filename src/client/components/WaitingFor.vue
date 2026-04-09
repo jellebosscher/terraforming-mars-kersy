@@ -1,10 +1,32 @@
 <template>
   <div>
+  <div v-if="generationClearWarning" class="queue-warning">
+    ⚠️ {{ generationClearWarning }}
+    <span class="queue-warning__close" @click="generationClearWarning = undefined">✕</span>
+  </div>
+  <div v-if="queueWarning" class="queue-alert-backdrop" @click.self="queueWarning = undefined">
+    <div class="queue-alert-modal">
+      <div class="queue-alert-modal__icon">⚠️</div>
+      <div class="queue-alert-modal__title">Queued Action Failed</div>
+      <div class="queue-alert-modal__body">{{ queueWarning }}</div>
+      <button class="queue-alert-modal__btn" @click="queueWarning = undefined">OK</button>
+    </div>
+  </div>
   <template v-if="waitingfor === undefined">
-    {{ $t('Not your turn to take any actions') }}
-    <template v-if="playersWaitingFor.length > 0">
-      (⌛ <span v-for="color in playersWaitingFor" :class="playerColorClass(color, 'bg')" :key="color">&nbsp;&nbsp;&nbsp;</span>)
-    </template>
+    <action-queue-panel v-if="playerView.game.phase === Phase.ACTION" :playerId="playerView.id" :playerView="playerView" :players="players" :playersWaitingFor="playersWaitingFor" />
+    <div v-else class="action-panel__header">
+      <div class="action-panel__title">
+        Not your turn to take any actions
+        <template v-if="playersWaitingFor.length > 0">
+          &nbsp;(⌛ <span
+            v-for="color in playersWaitingFor"
+            :class="playerColorClass(color, 'bg')"
+            :key="color"
+            style="display:inline-block; width:18px; height:12px; border-radius:2px; vertical-align:middle; margin:0 1px;"
+          ></span>)
+        </template>
+      </div>
+    </div>
   </template>
   <div v-else class="wf-root">
     <template v-if="preferences().experimental_ui && playerView.game.phase === Phase.ACTION">
@@ -44,6 +66,8 @@ import {isPlayerId} from '@/common/Types';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {INVALID_RUN_ID, AppErrorResponse} from '@/common/app/AppErrorId';
 import {Color} from '@/common/Color';
+import {ActionQueue, queueState} from '@/client/utils/ActionQueue';
+import ActionQueuePanel from '@/client/components/ActionQueuePanel.vue';
 
 let ui_update_timeout_id: number | undefined;
 let documentTitleTimer: number | undefined;
@@ -53,6 +77,8 @@ type DataModel = {
   playersWaitingFor: Array<Color>
   suspend: boolean,
   savedPlayerView: PlayerViewModel | undefined;
+  queueWarning: string | undefined;
+  generationClearWarning: string | undefined;
 }
 
 const CANNOT_CONTACT_SERVER = 'Unable to reach the server. It may be restarting or down for maintenance.';
@@ -83,9 +109,37 @@ export default defineComponent({
       playersWaitingFor: [],
       suspend: false,
       savedPlayerView: undefined,
+      queueWarning: undefined,
+      generationClearWarning: undefined,
     };
   },
+  components: {
+    'action-queue-panel': ActionQueuePanel,
+  },
   methods: {
+    tryExecuteQueue(): void {
+      const waitingFor = this.waitingfor;
+      if (waitingFor === undefined) return;
+      if (queueState.items.length === 0) return;
+
+      const [next, ...rest] = queueState.items;
+      const response = ActionQueue.buildResponse(next, waitingFor);
+
+      if (response !== null) {
+        // Success — consume only this action and proceed
+        ActionQueue.save(this.playerView.id, rest);
+        this.queueWarning = undefined;
+        this.onsave(response);
+      } else {
+        // Failure — clear ALL queued actions (this one + all remaining)
+        ActionQueue.save(this.playerView.id, []);
+        const skipped = rest.length;
+        const skippedMsg = skipped > 0
+          ? ` The remaining ${skipped} queued action${skipped !== 1 ? 's were' : ' was'} also removed.`
+          : '';
+        this.queueWarning = `Queued action "${ActionQueue.label(next)}" could not be applied and was cancelled.${skippedMsg}`;
+      }
+    },
     animateTitle() {
       if (!getPreferences().animated_title) {
         return;
@@ -127,6 +181,7 @@ export default defineComponent({
       fetch(url, options)
         .then(async (response) => {
           if (response.ok) {
+            root.isServerSideRequestInProgress = false;
             this.updatePlayerView(await response.json());
             return;
           }
@@ -251,8 +306,19 @@ export default defineComponent({
     const gameType = playerCount === 1 ? 'Solo Game' : `${playerCount} Player Game`;
     document.title = `${gameType} | ${this.$t(constants.APP_NAME)}`;
     window.clearInterval(documentTitleTimer);
+
+    // Clear queued actions at the end of the action phase (generation rollover)
+    if (this.playerView.game.phase !== Phase.ACTION && queueState.items.length > 0) {
+      const count = queueState.items.length;
+      ActionQueue.save(this.playerView.id, []);
+      this.generationClearWarning = `${count} queued action${count !== 1 ? 's were' : ' was'} removed because the action phase has ended.`;
+    }
+
     if (this.waitingfor === undefined) {
       this.waitForUpdate();
+    } else {
+      // It's our turn — try to auto-execute any queued action
+      this.$nextTick(() => this.tryExecuteQueue());
     }
     if (this.playerView.players.length > 1 && this.waitingfor !== undefined) {
       documentTitleTimer = window.setInterval(() => this.animateTitle(), 1000);

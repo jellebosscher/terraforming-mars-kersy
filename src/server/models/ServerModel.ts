@@ -252,6 +252,7 @@ export class Server {
       titanium: player.titanium,
       titaniumProduction: player.production.titanium,
       titaniumValue: player.getTitaniumValue(),
+      tradeDiscount: player.colonies.tradeDiscount,
       tradesThisGeneration: player.colonies.usedTradeFleets,
       underworldData: player.underworldData,
       victoryPointsBreakdown: {
