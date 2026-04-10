@@ -21,6 +21,7 @@
       </div>
     </div>
     <player-input-factory
+      :key="playerView.game.generation"
       :players="players"
       :playerView="playerView"
       :playerinput="syntheticWaitingFor"
@@ -58,6 +59,12 @@ const SIMPLE_STANDARD_PROJECTS: ReadonlySet<CardName> = new Set([
   CardName.ASTEROID_STANDARD_PROJECT,
   CardName.AIR_SCRAPPING_STANDARD_PROJECT,
   CardName.AIR_SCRAPPING_STANDARD_PROJECT_VARIANT,
+]);
+
+// Cards whose action() returns undefined directly (no follow-up input) but don't pass
+// the hasSimpleAction behavior-pattern check. Safe to queue because they have no branches.
+const MANUALLY_QUEUEABLE_CARDS: ReadonlySet<CardName> = new Set([
+  CardName.MARTIAN_ZOO,
 ]);
 
 export default defineComponent({
@@ -314,7 +321,7 @@ export default defineComponent({
           // Card action — verify it's a simple action card (not disabled)
           const cardName = resp.response.cards[0] as CardName;
           const clientCard = getCard(cardName);
-          if (!clientCard?.hasSimpleAction) {
+          if (!clientCard?.hasSimpleAction && !MANUALLY_QUEUEABLE_CARDS.has(cardName)) {
             this.queueFeedback = {kind: 'warn', message: `"${cardName}" has multiple action choices and cannot be pre-queued. It will be available when it's your turn.`};
             return;
           }

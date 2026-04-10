@@ -13,7 +13,7 @@
     </div>
   </div>
   <template v-if="waitingfor === undefined">
-    <action-queue-panel v-if="playerView.game.phase === Phase.ACTION" :playerId="playerView.id" :playerView="playerView" :players="players" :playersWaitingFor="playersWaitingFor" />
+    <action-queue-panel v-if="playerView.game.phase === Phase.ACTION && !playerView.game.passedPlayers.includes(playerView.thisPlayer.color)" :playerId="playerView.id" :playerView="playerView" :players="players" :playersWaitingFor="playersWaitingFor" />
     <div v-else class="action-panel__header">
       <div class="action-panel__title">
         Not your turn to take any actions

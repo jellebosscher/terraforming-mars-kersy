@@ -190,7 +190,7 @@ export default defineComponent({
     },
     availableAlternativeResourceTypeCount(): number {
       return (SPENDABLE_RESOURCES as ReadonlyArray<keyof Payment>)
-        .filter((unit) => unit !== 'megaCredits')
+        .filter((unit) => unit !== 'megaCredits' && unit !== 'heat')
         .filter((unit) => this.canUse(unit))
         .length;
     },
@@ -446,7 +446,7 @@ export default defineComponent({
     },
     getQuickPayUnit(): SpendableResource | undefined {
       return (SPENDABLE_RESOURCES as ReadonlyArray<SpendableResource>)
-        .filter((unit) => unit !== 'megaCredits')
+        .filter((unit) => unit !== 'megaCredits' && unit !== 'heat')
         .find((unit) => this.canUse(unit));
     },
     // Calculates how many alt-resource units to use for Quick pay.
