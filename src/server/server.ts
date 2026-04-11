@@ -4,6 +4,12 @@ require('console-stamp')(
   {format: ':date(yyyy-mm-dd HH:MM:ss Z)'},
 );
 
+import * as Sentry from '@sentry/node';
+Sentry.init({
+  dsn: 'https://ea4de055bf054d9fc0c2fe4b0f3eb1ca@o4511198674092032.ingest.us.sentry.io/4511198845796352',
+  sendDefaultPii: true,
+});
+
 import * as https from 'https';
 import * as http from 'http';
 import * as fs from 'fs';
@@ -22,12 +28,14 @@ import {SessionManager} from './server/auth/SessionManager';
 
 process.on('uncaughtException', (err: any) => {
   console.error('UNCAUGHT EXCEPTION', err);
+  Sentry.captureException(err);
 });
 
 function requestHandler(req: http.IncomingMessage, res: http.ServerResponse): void {
   try {
     processRequest(req, res);
   } catch (error) {
+    Sentry.captureException(error);
     responses.internalServerError(req, res, error);
   }
 }
