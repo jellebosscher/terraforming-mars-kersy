@@ -1,5 +1,6 @@
 export const paths = {
   ADMIN: 'admin',
+  API_BACKUP: 'api/backup',
   API_CLONEABLEGAME: 'api/cloneablegame',
   API_CREATEGAME: 'api/creategame',
   API_GAME: 'api/game',
