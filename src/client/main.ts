@@ -1,4 +1,5 @@
 import {createApp} from 'vue';
+import * as Sentry from '@sentry/vue';
 
 import {trimEmptyTextNodes} from '@/client/directives/TrimWhitespace';
 import App from '@/client/components/App';
@@ -26,6 +27,12 @@ async function bootstrap() {
   }
 
   const app = createApp(App);
+
+  Sentry.init({
+    app,
+    dsn: 'https://122cc5bc8644c33ffdc3e1104ddf31d1@o4511198674092032.ingest.us.sentry.io/4511198682087424',
+    sendDefaultPii: true,
+  });
 
   app.use(i18nPlugin);
 
