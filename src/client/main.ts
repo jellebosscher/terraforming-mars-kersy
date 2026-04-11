@@ -30,7 +30,7 @@ async function bootstrap() {
 
   Sentry.init({
     app,
-    dsn: 'https://122cc5bc8644c33ffdc3e1104ddf31d1@o4511198674092032.ingest.us.sentry.io/4511198682087424',
+    dsn: 'https://10a5c0298fa571e95ae2ce0b459c0de0@o4511198876008448.ingest.us.sentry.io/4511198876139520',
     sendDefaultPii: true,
   });
 

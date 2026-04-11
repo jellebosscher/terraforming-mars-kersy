@@ -6,7 +6,7 @@ require('console-stamp')(
 
 import * as Sentry from '@sentry/node';
 Sentry.init({
-  dsn: 'https://ea4de055bf054d9fc0c2fe4b0f3eb1ca@o4511198674092032.ingest.us.sentry.io/4511198845796352',
+  dsn: 'https://10a5c0298fa571e95ae2ce0b459c0de0@o4511198876008448.ingest.us.sentry.io/4511198876139520',
   sendDefaultPii: true,
 });
 
